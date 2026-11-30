@@ -1521,6 +1521,35 @@ void CMotherboard::ProcessRtcWrite(uint16_t address, uint8_t byte)
 //     256     64 bytes  - Timer
 //     320     80 bytes  - RESERVED
 //
+
+// Each PIT channel takes 10 bytes in the state image: control, phase, value, count, latchvalue, flags, reserved
+static void SavePitChannelToImage(uint8_t* pImage, const PIT8253_chan& chan)
+{
+    pImage[0] = chan.control;
+    pImage[1] = chan.phase;
+    pImage[2] = (uint8_t)(chan.value & 0xff);       pImage[3] = (uint8_t)(chan.value >> 8);
+    pImage[4] = (uint8_t)(chan.count & 0xff);       pImage[5] = (uint8_t)(chan.count >> 8);
+    pImage[6] = (uint8_t)(chan.latchvalue & 0xff);  pImage[7] = (uint8_t)(chan.latchvalue >> 8);
+    pImage[8] = (chan.gate ? 1 : 0) | (chan.gateprev ? 2 : 0) | (chan.writehi ? 4 : 0) |
+            (chan.readhi ? 8 : 0) | (chan.output ? 16 : 0) | (chan.loaded ? 32 : 0);
+    pImage[9] = 0;  // RESERVED
+}
+
+static void LoadPitChannelFromImage(const uint8_t* pImage, PIT8253_chan& chan)
+{
+    chan.control = pImage[0];
+    chan.phase = pImage[1];
+    chan.value = (uint16_t)(pImage[2] | (pImage[3] << 8));
+    chan.count = (uint16_t)(pImage[4] | (pImage[5] << 8));
+    chan.latchvalue = (uint16_t)(pImage[6] | (pImage[7] << 8));
+    chan.gate = (pImage[8] & 1) != 0;
+    chan.gateprev = (pImage[8] & 2) != 0;
+    chan.writehi = (pImage[8] & 4) != 0;
+    chan.readhi = (pImage[8] & 8) != 0;
+    chan.output = (pImage[8] & 16) != 0;
+    chan.loaded = (pImage[8] & 32) != 0;
+}
+
 void CMotherboard::SaveToImage(uint8_t* pImage)
 {
     // Board data
@@ -1563,9 +1592,12 @@ void CMotherboard::SaveToImage(uint8_t* pImage)
     *pwImage++ = m_mousest;
     pwImage += 10 / 2;  // RESERVED
     // PIT8253 x 2
-    memcpy(pwImage, m_snl.m_chan, sizeof(m_snl.m_chan));  // 30 bytes
-    pwImage += 30 / 2;
-    memcpy(pwImage, m_snd.m_chan, sizeof(m_snd.m_chan));  // 30 bytes
+    uint8_t* pImagePit = reinterpret_cast<uint8_t*>(pwImage);
+    for (int i = 0; i < 3; i++)
+    {
+        SavePitChannelToImage(pImagePit + i * 10, m_snl.m_chan[i]);  // 10 bytes
+        SavePitChannelToImage(pImagePit + 30 + i * 10, m_snd.m_chan[i]);  // 10 bytes
+    }
     // Timer
     time_t tnow = time(0);
     struct tm* lnow = localtime(&tnow);
@@ -1609,8 +1641,6 @@ void CMotherboard::LoadFromImage(const uint8_t* pImage)
     uint32_t nRamSizeKbytes = m_Configuration & NEON_COPT_RAMSIZE_MASK;
     if (nRamSizeKbytes == 0)
         nRamSizeKbytes = 512;
-    uint32_t newramsize = nRamSizeKbytes * 1024;
-    //memcpy(&newramsize, pwImage, sizeof(newramsize));  // 4 bytes
     pwImage += sizeof(m_nRamSizeBytes) / 2;
     m_PICflags = *pwImage++;
     m_PICRR = (uint8_t) * pwImage++;
@@ -1646,9 +1676,12 @@ void CMotherboard::LoadFromImage(const uint8_t* pImage)
     m_mousest = (uint8_t) * pwImage++;
     pwImage += 10 / 2;  // RESERVED
     // PIT8253 x 2
-    memcpy(m_snl.m_chan, pwImage, sizeof(m_snl.m_chan));  // 30 bytes
-    pwImage += 30 / 2;
-    memcpy(m_snd.m_chan, pwImage, sizeof(m_snd.m_chan));  // 30 bytes
+    const uint8_t* pImagePit = reinterpret_cast<const uint8_t*>(pwImage);
+    for (int i = 0; i < 3; i++)
+    {
+        LoadPitChannelFromImage(pImagePit + i * 10, m_snl.m_chan[i]);  // 10 bytes
+        LoadPitChannelFromImage(pImagePit + 30 + i * 10, m_snd.m_chan[i]);  // 10 bytes
+    }
     // Timer
     const uint8_t* pImageTimer = pImage + 256;
     pImageTimer++;  // Seconds

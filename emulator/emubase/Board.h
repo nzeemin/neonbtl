@@ -70,7 +70,7 @@ enum NeonConfiguration
 // Emulator image constants
 #define NEONIMAGE_HEADER1 0x6E6F654E  // "Neon"
 #define NEONIMAGE_HEADER2 0x214C5442  // "BTL!"
-#define NEONIMAGE_VERSION 0x00010001  // 1.1
+#define NEONIMAGE_VERSION 0x00010002  // 1.2
 
 // PIC 8259A flags
 #define PIC_MODE_ICW1      1  // Wait for ICW1 after RESET
