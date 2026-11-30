@@ -543,15 +543,16 @@ void CALLBACK Emulator_Instruction_Callback(const CProcessor* pProc, uint16_t ad
     record.words[0] = opcode;
     int addrtype;
     for (int i = 1; i < 4; i++)
-        record.words[i] = g_pBoard->GetWordView(address + i * 2, okHaltMode, true, &addrtype);
+        record.words[i] = g_pBoard->GetWordView((uint16_t)(address + i * 2), okHaltMode, true, &addrtype);
 
 #if !defined(PRODUCT)
     if ((g_pBoard->GetTrace() & TRACE_CPU) == 0)
         return;
 
     TCHAR bufaddr[8];
-    bufaddr[0] = okHaltMode ? 'H' : 'U';
-    PrintOctalValue(bufaddr + 1, address);
+    PrintOctalValue(bufaddr, address);
+    bufaddr[6] = okHaltMode ? 'H' : 'U';
+    bufaddr[7] = 0;
 
     TCHAR instr[8];
     TCHAR args[32];
@@ -580,8 +581,9 @@ void CALLBACK Emulator_Interrupt_Callback(const CProcessor* pProc, uint16_t oldP
         return;
 
     TCHAR bufaddr[8], bufvector[7], bufnewpc[7];
-    bufaddr[0] = okHalt ? 'H' : 'U';
-    PrintOctalValue(bufaddr + 1, oldPc);
+    PrintOctalValue(bufaddr, oldPc);
+    bufaddr[6] = okHalt ? 'H' : 'U';
+    bufaddr[7] = 0;
     PrintOctalValue(bufvector, vector);
     PrintOctalValue(bufnewpc, pProc->GetPC());
 

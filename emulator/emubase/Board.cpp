@@ -19,7 +19,7 @@ NEONBTL. If not, see <http://www.gnu.org/licenses/>. */
 
 
 // Macro to printf current instruction address along with H/U flag
-#define HU_INSTRUCTION_PC (m_pCPU->IsHaltMode() ? _T('H') : _T('U')), m_pCPU->GetInstructionPC()
+#define HU_INSTRUCTION_PC m_pCPU->GetInstructionPC(), (m_pCPU->IsHaltMode() ? _T('H') : _T('U'))
 
 
 //////////////////////////////////////////////////////////////////////
@@ -288,14 +288,14 @@ uint16_t CMotherboard::GetHardPortWord(uint16_t port)
     if (m_pHardDrive == nullptr) return 0;
     port = (uint16_t)((port >> 1) & 7) | 0x1f0;
     uint16_t data = m_pHardDrive->ReadPort(port);
-    DebugLogFormat(_T("%c%06ho\tIDE GET %03hx -> 0x%04hx\n"), HU_INSTRUCTION_PC, port, data);
+    DebugLogFormat(_T("%06ho%c\tIDE GET %03hx -> 0x%04hx\n"), HU_INSTRUCTION_PC, port, data);
     return data;
 }
 void CMotherboard::SetHardPortWord(uint16_t port, uint16_t data)
 {
     if (m_pHardDrive == nullptr) return;
     port = (uint16_t)((port >> 1) & 7) | 0x1f0;
-    DebugLogFormat(_T("%c%06ho\tIDE SET 0x%04hx -> %03hx\n"), HU_INSTRUCTION_PC, data, port);
+    DebugLogFormat(_T("%06ho%c\tIDE SET 0x%04hx -> %03hx\n"), HU_INSTRUCTION_PC, data, port);
     m_pHardDrive->WritePort(port, data);
 }
 
@@ -359,7 +359,7 @@ uint8_t CMotherboard::GetROMByte(uint16_t offset) const
 
 void CMotherboard::ResetDevices()
 {
-    DebugLogFormat(_T("%c%06ho\tRESET\n"), HU_INSTRUCTION_PC);
+    DebugLogFormat(_T("%06ho%c\tRESET\n"), HU_INSTRUCTION_PC);
 
     m_pFloppyCtl->Reset();
 
@@ -681,12 +681,12 @@ uint16_t CMotherboard::GetWord(uint16_t address, bool okHaltMode, bool okExec)
         m_PPIBrd &= ~1;  // set EF0 active
         m_pCPU->SetHALTPin(true);
         res = GetRAMWord(offset & 07776);
-        DebugLogFormat(_T("%c%06ho\tGETWORD %06ho EMUL -> %06ho\n"), HU_INSTRUCTION_PC, address, res);
+        DebugLogFormat(_T("%06ho%c\tGETWORD %06ho EMUL -> %06ho\n"), HU_INSTRUCTION_PC, address, res);
         return res;
     case ADDRTYPE_NULL:
         return 0;
     case ADDRTYPE_DENY:
-        DebugLogFormat(_T("%c%06ho\tGETWORD DENY %06ho\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETWORD DENY %06ho\n"), HU_INSTRUCTION_PC, address);
         m_pCPU->MemoryError();
         return 0;
     }
@@ -720,12 +720,12 @@ uint8_t CMotherboard::GetByte(uint16_t address, bool okHaltMode)
         m_PPIBrd &= ~1;  // set EF0 active
         m_pCPU->SetHALTPin(true);
         resb = GetRAMByte(offset & 07777);
-        DebugLogFormat(_T("%c%06ho\tGETBYTE %06ho EMUL %03ho\n"), HU_INSTRUCTION_PC, address, resb);
+        DebugLogFormat(_T("%06ho%c\tGETBYTE %06ho EMUL %03ho\n"), HU_INSTRUCTION_PC, address, resb);
         return resb;
     case ADDRTYPE_NULL:
         return 0;
     case ADDRTYPE_DENY:
-        DebugLogFormat(_T("%c%06ho\tGETBYTE DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETBYTE DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
         m_pCPU->MemoryError();
         return 0;
     }
@@ -753,14 +753,14 @@ void CMotherboard::SetWord(uint16_t address, bool okHaltMode, uint16_t word, boo
         SetRAMWord4(offset, word);
         return;
     case ADDRTYPE_ROM:  // Writing to ROM
-        //DebugLogFormat(_T("%c%06ho\tSETWORD ROM (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        //DebugLogFormat(_T("%06ho%c\tSETWORD ROM (%06ho)\n"), HU_INSTRUCTION_PC, address);
         //m_pCPU->MemoryError();
         return;
     case ADDRTYPE_IO:
         SetPortWord(address, word);
         return;
     case ADDRTYPE_EMUL:
-        DebugLogFormat(_T("%c%06ho\tSETWORD %06ho -> (%06ho) EMUL\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETWORD %06ho -> (%06ho) EMUL\n"), HU_INSTRUCTION_PC, word, address);
         SetRAMWord(offset & 07777, word);
         if (!isRMW)
         {
@@ -775,7 +775,7 @@ void CMotherboard::SetWord(uint16_t address, bool okHaltMode, uint16_t word, boo
     case ADDRTYPE_NULL:
         return;
     case ADDRTYPE_DENY:
-        DebugLogFormat(_T("%c%06ho\tSETWORD DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tSETWORD DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
         m_pCPU->MemoryError();
         return;
     }
@@ -800,14 +800,14 @@ void CMotherboard::SetByte(uint16_t address, bool okHaltMode, uint8_t byte, bool
         SetRAMByte4(offset, byte);
         return;
     case ADDRTYPE_ROM:  // Writing to ROM
-        //DebugLogFormat(_T("%c%06ho\tSETBYTE ROM (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        //DebugLogFormat(_T("%06ho%c\tSETBYTE ROM (%06ho)\n"), HU_INSTRUCTION_PC, address);
         //m_pCPU->MemoryError();
         return;
     case ADDRTYPE_IO:
         SetPortByte(address, byte);
         return;
     case ADDRTYPE_EMUL:
-        DebugLogFormat(_T("%c%06ho\tSETBYTE %03o -> (%06ho) EMUL\n"), HU_INSTRUCTION_PC, byte, address);
+        DebugLogFormat(_T("%06ho%c\tSETBYTE %03o -> (%06ho) EMUL\n"), HU_INSTRUCTION_PC, byte, address);
         SetRAMByte(offset & 07777, byte);
         if (!isRMW)
         {
@@ -822,7 +822,7 @@ void CMotherboard::SetByte(uint16_t address, bool okHaltMode, uint8_t byte, bool
     case ADDRTYPE_NULL:
         return;
     case ADDRTYPE_DENY:
-        DebugLogFormat(_T("%c%06ho\tSETBYTE DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tSETBYTE DENY (%06ho)\n"), HU_INSTRUCTION_PC, address);
         m_pCPU->MemoryError();
         return;
     }
@@ -909,35 +909,35 @@ uint16_t CMotherboard::GetPortWord(uint16_t address)
     {
     case 0161000:  // PICCSR
         resb = ProcessPICRead(false);
-        DebugLogFormat(_T("%c%06ho\tGETPORT PICCSR -> 0x%02hx\n"), HU_INSTRUCTION_PC, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT PICCSR -> 0x%02hx\n"), HU_INSTRUCTION_PC, (uint16_t)resb);
         return resb;
 
     case 0161002:  // PICMR
         resb = ProcessPICRead(true);
-        DebugLogFormat(_T("%c%06ho\tGETPORT PICMR -> 0x%02hx\n"), HU_INSTRUCTION_PC, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT PICMR -> 0x%02hx\n"), HU_INSTRUCTION_PC, (uint16_t)resb);
         return resb;
 
     case 0161010: case 0161012: case 0161014: case 0161016:
         resb = ProcessTimerRead(address);
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho SND -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho SND -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
         return resb;
     case 0161020: case 0161022: case 0161024: case 0161026:
         resb = ProcessTimerRead(address);
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho SNL -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho SNL -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
         return resb;
 
     case 0161030:  // PPIA
         result = m_PPIArd;
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho PPIA -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho PPIA -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
         return result;
 
     case 0161032:  // PPIB
         result = m_PPIBrd;
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho PPIB -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho PPIB -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
         return result;
 
     case 0161034:  // PPIC
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho PPIC -> %06ho\n"), HU_INSTRUCTION_PC, address, m_PPIC);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho PPIC -> %06ho\n"), HU_INSTRUCTION_PC, address, m_PPIC);
         return m_PPIC;
 
     case 0161040:
@@ -953,67 +953,67 @@ uint16_t CMotherboard::GetPortWord(uint16_t address)
                 m_nHDbuff = (m_nHDbuff + 1) & 3;
             }
         }
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.BUFF -> 0x%02hx buf%d %03x %s\n"), HU_INSTRUCTION_PC, address, result, m_nHDbuff, m_nHDbuffpos, m_HDbuffdir ? _T("wr") : _T("rd"));
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.BUFF -> 0x%02hx buf%d %03x %s\n"), HU_INSTRUCTION_PC, address, result, m_nHDbuff, m_nHDbuffpos, m_HDbuffdir ? _T("wr") : _T("rd"));
         return result;
     case 0161042:
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.ERR\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.ERR\n"), HU_INSTRUCTION_PC, address);
         return 0xff;
     case 0161044:
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.SCNT\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.SCNT\n"), HU_INSTRUCTION_PC, address);
         return m_hdscnt;
     case 0161046:
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.SNUM\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.SNUM\n"), HU_INSTRUCTION_PC, address);
         return m_hdsnum;
     case 0161050:
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.CNLO\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.CNLO\n"), HU_INSTRUCTION_PC, address);
         return m_hdcnum & 0xff;
     case 0161052:
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.CNHI\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.CNHI\n"), HU_INSTRUCTION_PC, address);
         return m_hdcnum >> 8;
     case 0161054:  // HD.SDH
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.SDH\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.SDH\n"), HU_INSTRUCTION_PC, address);
         m_HDbuffdir = true;  // Обращение к HD.SDH переводит буфер в режим записи
         return m_hdsdh;
     case 0161056:  // HD.CSR
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HD.CSR\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HD.CSR\n"), HU_INSTRUCTION_PC, address);
         m_HDbuffdir = false;  // Обращение к HD.CSR переводит буфер в режим чтения
         m_hdint = false;
         return 0x41;
 
     case 0161060:  // DLBUF
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho DLBUF\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho DLBUF\n"), HU_INSTRUCTION_PC, address);
         return 0;
     case 0161062:  // DLCSR
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho DLCSR\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho DLCSR\n"), HU_INSTRUCTION_PC, address);
         return (m_SerialOutCallback == nullptr) ? 0 : 1;
 
     case 0161064:  // KBDCSR
         resb = m_keymatrix[m_keypos & 7];
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho KBDCSR -> 0x%02x pos%d\n"), HU_INSTRUCTION_PC, address, resb, m_keypos);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho KBDCSR -> 0x%02x pos%d\n"), HU_INSTRUCTION_PC, address, resb, m_keypos);
         m_keypos = (m_keypos + 1) & 7;
         return resb;
     case 0161066:  // KBDBUF
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho KBDBUF\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho KBDBUF\n"), HU_INSTRUCTION_PC, address);
         return 0;
 
     case 0161070:  // FD.CSR
         resb = m_pFloppyCtl->GetState();
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho FD.CSR -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho FD.CSR -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
         return resb;
     case 0161072:  // FD.BUF
         if ((m_hdsdh & 010) == 0)
             resb = m_pFloppyCtl->FifoRead();
         else
             resb = 0;
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho FD.BUF -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho FD.BUF -> 0x%02hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)resb);
         return resb;
     case 0161076:  // FD.CNT
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho FD.CNT\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho FD.CNT\n"), HU_INSTRUCTION_PC, address);
         return 0;
 
     case 0161120: case 0161122: case 0161124: case 0161126: case 0161130: case 0161132: case 0161134: case 0161136:
         result = GetHardPortWord(address);
-        //DebugLogFormat(_T("%c%06ho\tGETPORT %06ho IDE %03hx -> 0x%04hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)((address >> 1) & 7) | 0x1f0, result);
+        //DebugLogFormat(_T("%06ho%c\tGETPORT %06ho IDE %03hx -> 0x%04hx\n"), HU_INSTRUCTION_PC, address, (uint16_t)((address >> 1) & 7) | 0x1f0, result);
         return result;
 
     case 0161200:
@@ -1025,7 +1025,7 @@ uint16_t CMotherboard::GetPortWord(uint16_t address)
     case 0161214:
     case 0161216:
         chunk = (address >> 1) & 7;
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho HR%d -> %06ho\n"), HU_INSTRUCTION_PC, address, chunk, m_HR[chunk]);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho HR%d -> %06ho\n"), HU_INSTRUCTION_PC, address, chunk, m_HR[chunk]);
         return m_HR[chunk];
 
     case 0161220:
@@ -1037,7 +1037,7 @@ uint16_t CMotherboard::GetPortWord(uint16_t address)
     case 0161234:
     case 0161236:
         chunk = (address >> 1) & 7;
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho UR%d -> %06ho\n"), HU_INSTRUCTION_PC, address, chunk, m_UR[chunk]);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho UR%d -> %06ho\n"), HU_INSTRUCTION_PC, address, chunk, m_UR[chunk]);
         return m_UR[chunk];
 
         // RTC ports
@@ -1050,11 +1050,11 @@ uint16_t CMotherboard::GetPortWord(uint16_t address)
     case 0161460: case 0161461: case 0161462: case 0161463: case 0161464: case 0161465: case 0161466: case 0161467:
     case 0161470: case 0161471: case 0161472: case 0161473: case 0161474: case 0161475: case 0161476: case 0161477:
         result = ProcessRtcRead(address);
-        DebugLogFormat(_T("%c%06ho\tGETPORT %06ho RTC -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
+        DebugLogFormat(_T("%06ho%c\tGETPORT %06ho RTC -> %06ho\n"), HU_INSTRUCTION_PC, address, result);
         return result;
 
     default:
-        DebugLogFormat(_T("%c%06ho\tGETPORT Unknown (%06ho)\n"), HU_INSTRUCTION_PC, address);
+        DebugLogFormat(_T("%06ho%c\tGETPORT Unknown (%06ho)\n"), HU_INSTRUCTION_PC, address);
         // "Неиспользуемые" регистры в диапазоне 161000-161776 при запросе отдают младший байт адреса
         if (address >= 0161000 && address < 0162000)
             return address & 0x00ff;
@@ -1152,63 +1152,63 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
     switch (address)
     {
     case 0161000:  // PICCSR
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) PICCSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) PICCSR\n"), HU_INSTRUCTION_PC, word, address);
         ProcessPICWrite(false, word & 0xff);
         break;
     case 0161002:  // PICMR
-        DebugLogFormat(_T("%c%06ho\tSETPORT 0x%04hx -> (%06ho) PICMR 0x%02hx PICRR=0x%02hx\n"), HU_INSTRUCTION_PC, word, address, word & 0xff, m_PICRR);
+        DebugLogFormat(_T("%06ho%c\tSETPORT 0x%04hx -> (%06ho) PICMR 0x%02hx PICRR=0x%02hx\n"), HU_INSTRUCTION_PC, word, address, word & 0xff, m_PICRR);
         ProcessPICWrite(true, word & 0xff);
         break;
 
     case 0161010:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNDC0R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNDC0R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161012:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNDC1R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNDC1R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161014:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNDC2R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNDC2R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161016:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNDCSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNDCSR\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161020:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNLC0R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNLC0R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161022:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNLC1R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNLC1R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161024:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNLC2R\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNLC2R\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
     case 0161026:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) SNLCSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) SNLCSR\n"), HU_INSTRUCTION_PC, word, address);
         ProcessTimerWrite(address, word & 0xff);
         break;
 
     case 0161030:  // PPIA
 #if !defined(PRODUCT)
         PrintBinaryValue(buffer, word);
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) PPIA %s\n"), HU_INSTRUCTION_PC, word, address, buffer + 12);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) PPIA %s\n"), HU_INSTRUCTION_PC, word, address, buffer + 12);
 #endif
         m_PPIAwr = word & 0xff;
         ProcessMouseWrite(word & 0x00f0);
         break;
     case 0161032:  // PPIB
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) PPIB\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) PPIB\n"), HU_INSTRUCTION_PC, word, address);
         m_PPIBwr = word & 0xff;
         break;
     case 0161034:  // PPIC
 #if !defined(PRODUCT)
         PrintBinaryValue(buffer, word);
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) PPIC %s%s%s\n"), HU_INSTRUCTION_PC, word, address, buffer + 12,
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) PPIC %s%s%s\n"), HU_INSTRUCTION_PC, word, address, buffer + 12,
                 (word & 010) ? _T("") : _T(" VIRQ"),
                 (word & 4) ? _T("") : _T(" IHLT"));
 #endif
@@ -1217,11 +1217,11 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
         m_pCPU->SetVIRQ((m_PPIC & 010) == 0);
         break;
     case 0161036:  // PPIP -- Parallel port mode control
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) PPIP\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) PPIP\n"), HU_INSTRUCTION_PC, word, address);
         break;
 
     case 0161040:  // HD.BUFF
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.BUFF buf%d %03x %s\n"), HU_INSTRUCTION_PC, word, address, m_nHDbuff, m_nHDbuffpos, m_HDbuffdir ? _T("wr") : _T("rd"));
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.BUFF buf%d %03x %s\n"), HU_INSTRUCTION_PC, word, address, m_nHDbuff, m_nHDbuffpos, m_HDbuffdir ? _T("wr") : _T("rd"));
         if (m_HDbuffdir)  // Buffer in write mode
         {
             m_pHDbuff[m_nHDbuff * 512 + m_nHDbuffpos % 512] = word & 0xff;
@@ -1234,33 +1234,33 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
         }
         break;
     case 0161042:  // HD.ERR
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.ERR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.ERR\n"), HU_INSTRUCTION_PC, word, address);
         break;
     case 0161044:  // HD.SCNT
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.SCNT\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.SCNT\n"), HU_INSTRUCTION_PC, word, address);
         m_hdscnt = word & 0xff;
         break;
     case 0161046:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.SNUM\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.SNUM\n"), HU_INSTRUCTION_PC, word, address);
         m_hdsnum = word & 0xff;
         break;
     case 0161050:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.CNLO\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.CNLO\n"), HU_INSTRUCTION_PC, word, address);
         m_hdcnum = (m_hdcnum & 0xff00) | (word & 0xff);
         break;
     case 0161052:
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.CNHI\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.CNHI\n"), HU_INSTRUCTION_PC, word, address);
         m_hdcnum = (uint16_t)((m_hdcnum & 0x00ff) | ((word & 0xff) << 8));
         break;
     case 0161054:  // HD.SDH
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.SDH\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.SDH\n"), HU_INSTRUCTION_PC, word, address);
         m_HDbuffdir = true;  // Обращение к HD.SDH переводит буфер в режим записи
         m_hdsdh = word;
         if ((m_hdsdh & 010) == 0)
             m_pFloppyCtl->SetParams(m_hdsdh & 1, (m_hdsdh >> 1) & 1, (m_hdsdh >> 2) & 1, (m_hdsdh >> 4) & 1);
         break;
     case 0161056:  // HD.CSR
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) HD.CSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) HD.CSR\n"), HU_INSTRUCTION_PC, word, address);
         m_HDbuffdir = false;  // Обращение к HD.CSR переводит буфер в режим чтения
         //NOTE: Контроллер винчестера не реализован, но он должен отдать сигнал на прерывание в ответ на команду RESTORE
         if (word == 020)  // RESTORE
@@ -1268,29 +1268,29 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
         break;
 
     case 0161060:  // DLBUF
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) DLBUF\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) DLBUF\n"), HU_INSTRUCTION_PC, word, address);
         if (m_SerialOutCallback != nullptr)
             (*m_SerialOutCallback)(word & 0xff);
         break;
     case 0161062:  // DLCSR
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) DLCSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) DLCSR\n"), HU_INSTRUCTION_PC, word, address);
         break;
 
     case 0161066:  // KBDBUF -- Keyboard controller, Intel 8279
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) KBDBUF\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) KBDBUF\n"), HU_INSTRUCTION_PC, word, address);
         ProcessKeyboardWrite(word & 0xff);
         break;
 
     case 0161070:  // FD.CSR
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) FD.CSR\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) FD.CSR\n"), HU_INSTRUCTION_PC, word, address);
         break;
     case 0161072:  // FD.BUF
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) FD.BUF\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) FD.BUF\n"), HU_INSTRUCTION_PC, word, address);
         if ((m_hdsdh & 010) == 0)
             m_pFloppyCtl->FifoWrite(word & 0xff);
         break;
     case 0161076:  // FD.CNT
-        DebugLogFormat(_T("%c%06ho\tSETPORT %06ho -> (%06ho) FD.CNT\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT %06ho -> (%06ho) FD.CNT\n"), HU_INSTRUCTION_PC, word, address);
         m_nHDbuff = (word & 3);
         m_nHDbuffpos = 0;
         if (word & 020) // reset floppy controller
@@ -1298,14 +1298,14 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
         break;
 
     case 0161120: case 0161122: case 0161124: case 0161126: case 0161130: case 0161132: case 0161134: case 0161136:
-        //DebugLogFormat(_T("%c%06ho\tSETPORT %06ho %03hx -> (%06ho) IDE\n"), HU_INSTRUCTION_PC, word, (uint16_t)((address >> 1) & 7) | 0x1f0, address);
+        //DebugLogFormat(_T("%06ho%c\tSETPORT %06ho %03hx -> (%06ho) IDE\n"), HU_INSTRUCTION_PC, word, (uint16_t)((address >> 1) & 7) | 0x1f0, address);
         SetHardPortWord(address, word);
         break;
 
     case 0161200: case 0161202: case 0161204: case 0161206:
     case 0161210: case 0161212: case 0161214: case 0161216:
         {
-            DebugLogFormat(_T("%c%06ho\tSETPORT HR %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
+            DebugLogFormat(_T("%06ho%c\tSETPORT HR %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
             if (!m_pCPU->IsHaltMode())
                 m_pCPU->MemoryError();  // Запись HR в режиме USER запрещена
             int chunk = (address >> 1) & 7;
@@ -1318,7 +1318,7 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
     case 0161220: case 0161222: case 0161224: case 0161226:
     case 0161230: case 0161232: case 0161234: case 0161236:
         {
-            DebugLogFormat(_T("%c%06ho\tSETPORT UR %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
+            DebugLogFormat(_T("%06ho%c\tSETPORT UR %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
             int chunk = (address >> 1) & 7;
             m_UR[chunk] = word;
             break;
@@ -1332,12 +1332,12 @@ void CMotherboard::SetPortWord(uint16_t address, uint16_t word)
     case 0161450: case 0161451: case 0161452: case 0161453: case 0161454: case 0161455: case 0161456: case 0161457:
     case 0161460: case 0161461: case 0161462: case 0161463: case 0161464: case 0161465: case 0161466: case 0161467:
     case 0161470: case 0161471: case 0161472: case 0161473: case 0161474: case 0161475: case 0161476: case 0161477:
-        DebugLogFormat(_T("%c%06ho\tSETPORT RTC %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
+        DebugLogFormat(_T("%06ho%c\tSETPORT RTC %06ho -> (%06ho)\n"), HU_INSTRUCTION_PC, word, address);
         ProcessRtcWrite(address, word & 0xff);
         break;
 
     default:
-        DebugLogFormat(_T("SETPORT Unknown %06ho = %06ho @ %c%06ho\n"), address, word, HU_INSTRUCTION_PC);
+        DebugLogFormat(_T("%06ho%c\tSETPORT Unknown %06ho = %06ho\n"), HU_INSTRUCTION_PC, address, word);
         if (address >= 0161000 && address < 0162000)
             break;
         m_pCPU->MemoryError();
@@ -1365,7 +1365,7 @@ void CMotherboard::ProcessPICWrite(bool a, uint8_t byte)
                 UpdateInterrupts();
             }
             else
-                DebugLogFormat(_T("PIC Unknown command %03ho\n"), byte);
+                DebugLogFormat(_T("%06ho%c\tPIC Unknown command %03ho\n"), HU_INSTRUCTION_PC, byte);
         }
     }
     else
@@ -1422,7 +1422,7 @@ void CMotherboard::SetPICInterrupt(int signal, bool set)
         if ((m_PICRR & s) == 0)
         {
             m_PICRR |= s;
-            DebugLogFormat(_T("%c%06ho\tSET PIC INT%d, PICRR 0x%02hx PICMR 0x%02hx\n"), HU_INSTRUCTION_PC, signal, m_PICRR, m_PICMR);
+            DebugLogFormat(_T("%06ho%c\tSET PIC INT%d, PICRR 0x%02hx PICMR 0x%02hx\n"), HU_INSTRUCTION_PC, signal, m_PICRR, m_PICMR);
         }
     }
     else

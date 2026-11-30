@@ -332,7 +332,7 @@ WORD KeyboardView_GetKeyPressed()
     return m_nKeyboardKeyPressed;
 }
 // Display key pressed, to call from ScreenView
-void KeyboardView_KeyEvent(WORD keyscan, BOOL pressed)
+void KeyboardView_KeyEvent(WORD keyscan, BOOL /*pressed*/)
 {
     HDC hdc = ::GetDC(g_hwndKeyboard);
     Keyboard_DrawKey(hdc, keyscan);

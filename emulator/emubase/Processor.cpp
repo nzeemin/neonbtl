@@ -502,7 +502,7 @@ bool CProcessor::InterruptProcessing()
             uint16_t new_psw = GetWord(intrVector + 2);
             if (m_RPLYrq) return true;
 
-            //DebugLogFormat(_T("%c%06ho\tCPU HALT INT vector=%06ho PC=%06ho PSW=%06ho\r\n"), currMode ? _T('H') : _T('U'), GetInstructionPC(), intrVector, new_pc, new_psw);
+            //DebugLogFormat(_T("%06ho%c\tCPU HALT INT vector=%06ho PC=%06ho PSW=%06ho\r\n"), GetInstructionPC(), currMode ? _T('H') : _T('U'), intrVector, new_pc, new_psw);
             SetPSW(new_psw);
             SetPC(new_pc);
 
@@ -526,7 +526,7 @@ bool CProcessor::InterruptProcessing()
             uint16_t new_psw = GetWord(intrVector + 2);
             if (m_RPLYrq) return true;
 
-            //DebugLogFormat(_T("%c%06ho\tCPU USER INT vector=%06ho PC=%06ho PSW=%06ho\r\n"), currMode ? _T('H') : _T('U'), GetInstructionPC(), intrVector, new_pc, new_psw);
+            //DebugLogFormat(_T("%06ho%c\tCPU USER INT vector=%06ho PC=%06ho PSW=%06ho\r\n"), GetInstructionPC(), currMode ? _T('H') : _T('U'), intrVector, new_pc, new_psw);
             SetLPSW((uint8_t)(new_psw & 0xff));
             SetPC(new_pc);
 
@@ -641,7 +641,7 @@ void CProcessor::TranslateInstruction()
 
 void CProcessor::ExecuteUNKNOWN ()  // Нет такой инструкции - просто вызывается TRAP 10
 {
-    DebugLogFormat(_T("%06ho\tCPU Unknown opcode %06ho\r\n"), GetInstructionPC(), m_instruction);
+    DebugLogFormat(_T("%06ho%c\tCPU Unknown opcode %06ho\r\n"), GetInstructionPC(), IsHaltMode() ? _T('H') : _T('U'), m_instruction);
 
     m_RSVDrq = true;
 }

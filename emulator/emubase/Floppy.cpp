@@ -17,6 +17,9 @@ NEONBTL. If not, see <http://www.gnu.org/licenses/>. */
 #include <sys/stat.h>
 #include "Emubase.h"
 
+// Macro to printf current CPU instruction address along with H/U flag
+#define HU_INSTRUCTION_PC m_pBoard->GetCPU()->GetInstructionPC(), (m_pBoard->GetCPU()->IsHaltMode() ? _T('H') : _T('U'))
+
 
 //////////////////////////////////////////////////////////////////////
 
@@ -88,7 +91,7 @@ CFloppyController::~CFloppyController()
 
 void CFloppyController::Reset()
 {
-    if (m_okTrace) DebugLog(_T("Floppy RESET\r\n"));
+    if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy RESET\r\n"), HU_INSTRUCTION_PC);
 
     FlushChanges();
 
@@ -160,7 +163,7 @@ void CFloppyController::DetachImage(int drive)
 
 void CFloppyController::SetParams(uint8_t side, uint8_t /*density*/, uint8_t drive, uint8_t motor)
 {
-    if (m_okTrace) DebugLogFormat(_T("Floppy SETPARAMS drive:%d side:%d motor:%d\r\n"), drive, side, motor);
+    if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy SETPARAMS drive:%d side:%d motor:%d\r\n"), HU_INSTRUCTION_PC, drive, side, motor);
     m_drive = drive & 1;
     m_pDrive = m_drivedata + m_drive;
     m_side = side & 1;
@@ -194,7 +197,7 @@ uint8_t CFloppyController::GetState()
 
 void CFloppyController::FifoWrite(uint8_t data)
 {
-    if (m_okTrace) DebugLogFormat(_T("Floppy FIFO WR 0x%02hx\r\n"), (uint16_t)data);
+    if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy FIFO WR 0x%02hx\r\n"), HU_INSTRUCTION_PC, (uint16_t)data);
 
     if (m_phase == FLOPPY_PHASE_CMD)
     {
@@ -242,7 +245,7 @@ uint8_t CFloppyController::FifoRead()
         }
         break;
     }
-    if (m_okTrace) DebugLogFormat(_T("Floppy FIFO RD 0x%02hx\r\n"), (uint16_t)r);
+    if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy FIFO RD 0x%02hx\r\n"), HU_INSTRUCTION_PC, (uint16_t)r);
     return r;
 }
 
@@ -309,7 +312,7 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
     switch (cmd)
     {
     case FLOPPY_COMMAND_READ_DATA:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD READ_DATA C%02x H%02x R%02x N%02x EOT%02x GPL%02x DTL%02x\r\n"),
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD READ_DATA C%02x H%02x R%02x N%02x EOT%02x GPL%02x DTL%02x\r\n"), HU_INSTRUCTION_PC,
                     m_command[2], m_command[3], m_command[4], m_command[5], m_command[6], m_command[7], m_command[8]);
         //m_state = FLOPPY_STATE_READ_DATA;
         //TODO
@@ -335,7 +338,7 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
             {
                 size_t offset = (m_command[2] * 2 + m_command[3]) * 5120 + sector * 512;
                 int block = offset / 512;
-                if (m_okTrace) DebugLogFormat(_T("Floppy CMD READ_DATA sent to buffer at pos 0x%06x block %d.\r\n"), offset, block);
+                if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD READ_DATA sent to buffer at pos 0x%06x block %d.\r\n"), HU_INSTRUCTION_PC, offset, block);
                 bool contflag = m_pBoard->FillHDBuffer(m_pDrive->data + offset);
                 if (!contflag)
                     break;
@@ -345,20 +348,20 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
         break;
 
     case FLOPPY_COMMAND_RECALIBRATE:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD RECALIBRATE 0x%02hx\r\n"), (uint16_t)m_command[1]);
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD RECALIBRATE 0x%02hx\r\n"), HU_INSTRUCTION_PC, (uint16_t)m_command[1]);
         //TODO: m_state = FLOPPY_STATE_RECALIBRATE;
         m_phase = FLOPPY_PHASE_CMD;//DEBUG
         m_int = true;//DEBUG
         break;
 
     case FLOPPY_COMMAND_SEEK:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD SEEK 0x%02hx 0x%02hx\r\n"), (uint16_t)m_command[1], (uint16_t)m_command[2]);
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD SEEK 0x%02hx 0x%02hx\r\n"), HU_INSTRUCTION_PC, (uint16_t)m_command[1], (uint16_t)m_command[2]);
         m_phase = FLOPPY_PHASE_CMD;//DEBUG
         m_int = true;//DEBUG
         break;
 
     case FLOPPY_COMMAND_SENSE_INTERRUPT_STATUS:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD SENSE_INTERRUPT\r\n"));
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD SENSE_INTERRUPT\r\n"), HU_INSTRUCTION_PC);
         m_phase = FLOPPY_PHASE_RESULT;
         if (m_drive == 0xff || !IsAttached(m_drive))
             m_result[0] = 0x60;  // Abnormal termination
@@ -370,13 +373,13 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
         break;
 
     case FLOPPY_COMMAND_SPECIFY:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD SPECIFY 0x%02hx 0x%02hx\r\n"), (uint16_t)m_command[1], (uint16_t)m_command[2]);
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD SPECIFY 0x%02hx 0x%02hx\r\n"), HU_INSTRUCTION_PC, (uint16_t)m_command[1], (uint16_t)m_command[2]);
         //TODO
         m_phase = FLOPPY_PHASE_CMD;
         break;
 
     case FLOPPY_COMMAND_WRITE_DATA:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD WRITE_DATA C%02x H%02x R%02x N%02x EOT%02x GPL%02x DTL%02x\r\n"),
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD WRITE_DATA C%02x H%02x R%02x N%02x EOT%02x GPL%02x DTL%02x\r\n"), HU_INSTRUCTION_PC,
                     m_command[2], m_command[3], m_command[4], m_command[5], m_command[6], m_command[7], m_command[8]);
         //TODO: m_state = FLOPPY_STATE_WRITE_DATA;
         m_phase = FLOPPY_PHASE_RESULT;//DEBUG
@@ -403,7 +406,7 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
                 if (pBuffer == nullptr)
                     break;
                 uint16_t block = (m_command[2] * 2 + m_command[3]) * 10 + sector;
-                if (m_okTrace) DebugLogFormat(_T("Floppy CMD WRITE_DATA sent from buffer at pos 0x%06x block %d.\r\n"), block * 512, block);
+                if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD WRITE_DATA sent from buffer at pos 0x%06x block %d.\r\n"), HU_INSTRUCTION_PC, block * 512, block);
                 m_pDrive->WriteBlock(block, pBuffer);
                 sector = (sector + 1) % 10;
             }
@@ -411,7 +414,7 @@ void CFloppyController::ExecuteCommand(uint8_t cmd)
         break;
 
     default:
-        if (m_okTrace) DebugLogFormat(_T("Floppy CMD 0x%02hx NOT IMPLEMENTED\r\n"), (uint16_t)m_command[0]);
+        if (m_okTrace) DebugLogFormat(_T("%06ho%c\tFloppy CMD 0x%02hx NOT IMPLEMENTED\r\n"), HU_INSTRUCTION_PC, (uint16_t)m_command[0]);
     }
 }
 
